@@ -16,7 +16,6 @@ class Thread : public ThreadInterface
 	public:
 		int priority;
 		unsigned int stackSize;
-		Joinable joinability;
 		const char* threadName;
 		TaskHandle_t taskHandle = nullptr;
 		SemaphoreHandle_t semaphore = nullptr;
@@ -44,12 +43,11 @@ class Thread : public ThreadInterface
         Thread(int priority, unsigned int stackSize, Joinable joinable, const char* name = "unnamed")
         : 	priority(priority),
 			stackSize(stackSize),
-			joinability(joinable),
 			threadName(name),
 	        taskHandle(nullptr),
 			semaphore(nullptr){
 
-        	if (joinability == JOINABLE){
+        	if (joinable == JOINABLE){
         		semaphore = xSemaphoreCreateBinary();
         	}
         }
@@ -72,12 +70,12 @@ class Thread : public ThreadInterface
         	}
 
         	BaseType_t result = xTaskCreate(
-        			threadFunction,			// job
-					threadName,			// thread name
+        			threadFunction,								// job
+					threadName,									// thread name
 					stackSize / sizeof(StackType_t),			// stack size
-					this,					// parameter
-					priority,				// priority
-					&taskHandle);			// handle
+					this,										// parameter
+					priority + normalPriority,					// priority
+					&taskHandle);								// handle
 
         	return result == pdPASS;
         }
@@ -89,7 +87,7 @@ class Thread : public ThreadInterface
          *  @retval false if the thread was not joined within the given time or the thread is not joinable at all
          */
         virtual bool join(unsigned int timeout) override {
-        	if (joinability != JOINABLE || semaphore == nullptr){
+        	if (semaphore == nullptr){
         		return false;
         	}
         	return xSemaphoreTake(semaphore, pdMS_TO_TICKS(timeout)) == pdTRUE;
@@ -100,7 +98,7 @@ class Thread : public ThreadInterface
          *  @retval false if the thread is not joinable
          */
         virtual bool isJoinable() override {
-        	return joinability == JOINABLE;
+        	return semaphore != nullptr;
         }
 
         /** Suspends thread execution.
@@ -136,7 +134,7 @@ class Thread : public ThreadInterface
         	if (taskHandle == nullptr){
         		return false;
         	}
-        	vTaskPrioritySet(taskHandle, priority);
+        	vTaskPrioritySet(taskHandle, priority + normalPriority);
         	return true;
         }
 
@@ -147,7 +145,7 @@ class Thread : public ThreadInterface
         	if (taskHandle == nullptr){
         		return 0;
         	}
-        	return static_cast<int>(uxTaskPriorityGet(taskHandle));
+        	return static_cast<int>(uxTaskPriorityGet(taskHandle)) - normalPriority;
         }
 
         /** Gets thread name
