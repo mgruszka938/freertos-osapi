@@ -1,16 +1,16 @@
 # FreeRTOS OSAPI
 
-A small object-oriented C++ wrapper around FreeRTOS, written for an Operating Systems for Embedded Systems university course. It hides the raw FreeRTOS C API behind OS-independent interfaces for threads, mutexes and semaphores.
+A small C++ wrapper around FreeRTOS that I wrote for the Operating Systems for Embedded Systems course at university. Threads, mutexes and semaphores sit behind OS-independent interfaces, so application code doesn't call the FreeRTOS C API directly.
 
-Target: STM32F429ZI (STM32CubeIDE project, FreeRTOS + STM32 HAL).
+It runs on an STM32F429ZI and is set up as an STM32CubeIDE project using FreeRTOS and the STM32 HAL.
 
-## Features
+## What's included
 
-- **`osapi::Thread`**: inherit and implement `job()`. Supports run, join (with timeout), suspend/resume, priority get/set, state, name and stack-usage queries.
-- **`osapi::MortalThread`**: a thread with `begin()` / `loop()` / `end()` phases that can be stopped cleanly with `kill()`.
-- **`osapi::Mutex`** and **`osapi::RecursiveMutex`**: `lock(timeout)` / `unlock()`.
-- **`osapi::Semaphore`**: counting semaphore with `acquire(timeout)` / `release()`.
-- **`osapi::getSystemTime()`**: current system tick count.
+- `osapi::Thread`: subclass it and implement `job()`. You can run, join with a timeout, suspend and resume a thread, change its priority, and read its state, name and stack usage.
+- `osapi::MortalThread`: a thread split into `begin()`, `loop()` and `end()`. Calling `kill()` stops the loop and lets `end()` run.
+- `osapi::Mutex` and `osapi::RecursiveMutex`, with `lock(timeout)` and `unlock()`.
+- `osapi::Semaphore`, a counting semaphore with `acquire(timeout)` and `release()`.
+- `osapi::getSystemTime()`, which returns the current tick count.
 
 ## Layout
 
@@ -24,7 +24,7 @@ Drivers/, Middlewares/, CUnit/   HAL, CMSIS, FreeRTOS and CUnit sources
 
 ## Usage
 
-Define `OSAPI_USE_FREERTOS` and add `osapi/` to the include path, then:
+Define `OSAPI_USE_FREERTOS`, add `osapi/` to the include path, and include `osapi.h`:
 
 ```cpp
 #include "osapi.h"
@@ -48,4 +48,4 @@ t.join(2000);
 
 ## Building and testing
 
-Open the folder as a project in STM32CubeIDE, build the `Debug` configuration and flash it to the board. The CUnit test suite in `osapi_test/` runs on start-up and prints its results via `printf` over SWO (ITM), so you can read them in the IDE's SWV console.
+Open the folder as a project in STM32CubeIDE, build the `Debug` configuration and flash it to the board. The CUnit tests in `osapi_test/` run at start-up and print their results with `printf` over SWO (ITM). You can read them in the IDE's SWV console.
